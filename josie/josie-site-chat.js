@@ -4,8 +4,8 @@
  * A port of chat.js, not a rewrite. The whole entry flow below (event number → contestant ID → cards and event
  * tiles → horse → partner → days → placement → buddy → read-back with every warning → confirm) is the same
  * code calling the SAME routes on the SAME API with the SAME 20-minute single-event pass:
- *   POST /v1/chat/event · POST /v1/chat/identify (returns the pass) · POST /v1/chat/lookup (Bearer pass)
- *   POST /v1/entries/preview (Bearer pass) · POST /v1/entries (Bearer pass)
+ *   POST /v1/chat/rodeos (a name or a typo) · POST /v1/chat/event · POST /v1/chat/identify (returns the pass)
+ *   POST /v1/chat/lookup (Bearer pass) · POST /v1/entries/preview (Bearer pass) · POST /v1/entries (Bearer pass)
  * What's new: Josie's face and lines, a start menu ("Enter an event" / "Get help" / "Rule book question", the last only
  * once an association is known), seasonal hat, and voice that is OFF by default with tap-to-hear on every line.
  *
@@ -302,14 +302,13 @@
       { label: "Enter an event", onPick: function (b, r) { finish(r); echo("Enter an event"); if (S.rodeo && S.pass) { say("Want another event at " + S.rodeo.name + ", or a different one?"); chips([{ label: "Another event at " + S.rodeo.name, onPick: function (b2, r2) { finish(r2); echo("Another event here"); eventTiles(); } }, { label: "A different event", onPick: function (b2, r2) { finish(r2); restart(); } }]); } else restart(true); } },
       { label: "Get help", onPick: function (b, r) { finish(r); echo("Get help"); startHelp(); } },
     ];
-    var a = association();
     if (CFG.rulesUrl) items.push({ label: "Rule book question", onPick: function (b, r) { finish(r); echo("Rule book question"); startRules(); } });
     chips(items);
-    // Typing digits jumps straight to the entry flow, like the old bubble; anything else goes to help.
-    expectText(a ? "Event number, or ask me something" : "Event number, or ask me something", function (t) {
+    // Digits jump straight to the entry flow. A name is tried as a rodeo first; a miss, including a help question, still goes to help.
+    expectText("Event number, rodeo name, or a question", function (t) {
       if (/^\s*#?\d{2,7}\s*$/.test(t)) { finishAll(); lookupEvent(t); }
       else if (CFG.rulesUrl && books && bookFor(t) && /\b(rule|rules|penalt|fine|allowed|legal|disqualif|points?|dress|release|turn ?out|no show)\b/i.test(t)) { finishAll(); S.rulesBook = bookFor(t); rulesAnswer(t); }
-      else { finishAll(); helpAnswer(t); }
+      else { finishAll(); matchRodeo(t, function () { helpAnswer(t); }); }
     });
   }
 
@@ -318,12 +317,45 @@
     if (started) return; started = true;
     if (CFG.rulesUrl) loadBooks();
     say("Howdy! I'm Josie, your Kinex Entry helper. I can enter you in an event any time of day, or help you with the app.", null, { clip: "audio/greeting.mp3" });
-    menu("What can I do for you? If you've got the event number, just type it.");
+    menu("What can I do for you? If you've got the event number or the rodeo's name, just type it.");
   }
-  function restart(first) { S = {}; say(first ? "Let's get you entered. What's the event number? It's on the listing and in the app." : "What's the event number?"); askEvent(); }
-  function askEvent() { expectText("Event number, like 1007", lookupEvent); }
+  function restart(first) { S = {}; say(first ? "Let's get you entered. What's the event number, or the rodeo's name? The number is on the listing and in the app." : "What's the event number, or the rodeo's name?"); askEvent(); }
+  function askEvent() { expectText("Event number, like 1007, or the rodeo's name", lookupEvent); }
+  function rodeoChoiceLabel(ev) {
+    var assoc = (ev.associations || []).filter(Boolean).join(", ");
+    var bits = [ev.name, dates(ev.startsOn, ev.endsOn || ev.startsOn)];
+    if (assoc) bits.push(assoc);
+    bits.push("#" + ev.eventNumber);
+    return bits.join(" · ");
+  }
+  // A typed name. One hit continues as if that event number had been typed. Several become buttons. None calls onNone.
+  function matchRodeo(t, onNone) {
+    var q = String(t || "").trim();
+    if (q.length < 2) { onNone(); return; }
+    if (/^\s*#?\d{2,7}\s*$/.test(q)) { lookupEvent(q); return; }
+    noText();
+    var dots = thinking();
+    call("/v1/chat/rodeos", { q: q.slice(0, 80) }).then(function (r) {
+      dots.remove();
+      if (r.status === 429) { say(trouble(r.body, "Slow down a little and try again in a few minutes.")); return; }
+      var list = (r.ok && r.body && Array.isArray(r.body.rodeos)) ? r.body.rodeos.filter(function (ev) { return ev && ev.eventNumber; }) : [];
+      if (!list.length) { onNone(); return; }
+      if (list.length === 1) { lookupEvent(String(list[0].eventNumber)); return; }
+      say(r.body.chooseText || "Which rodeo?");
+      tiles(list.map(function (ev) {
+        var label = rodeoChoiceLabel(ev);
+        return { label: label, onPick: function () { echo(label); lookupEvent(String(ev.eventNumber)); } };
+      }));
+      expectText("Or the event number", function (t2) { finishAll(); lookupEvent(t2); });
+    });
+  }
   function lookupEvent(t) {
-      var n = t.replace(/[^\d]/g, "");
+      var raw = String(t || "");
+      if (!/^\s*#?\d+\s*$/.test(raw)) {
+        matchRodeo(raw, function () { say("I couldn't find a rodeo by that name. The event number is just digits, like 1007."); askEvent(); });
+        return;
+      }
+      var n = raw.replace(/[^\d]/g, "");
       if (!n) { say("The event number is just digits, like 1007."); askEvent(); return; }
       var dots = thinking();
       call("/v1/chat/event", { eventNumber: n }).then(function (r) {
