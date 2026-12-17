@@ -80,6 +80,15 @@ nav a:hover, nav a[aria-current] { color: var(--cream); text-decoration: none; }
 
 /* ── panels ─────────────────────────────────────────────────────────── */
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 24px; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.tile { display: flex; flex-direction: column; gap: 8px; background: var(--ink-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+.tile.on { border-color: var(--copper); }
+.tile h3 { margin: 0; }
+.tile p { color: var(--muted); margin: 0; font-size: 14px; }
+.tile .where { color: var(--faint); font-size: 12.5px; }
+.tile .btn { margin-top: auto; justify-content: center; }
+@media (max-width: 900px) { .tiles { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .tiles { grid-template-columns: 1fr; } }
 .panel {
   background: var(--ink-2); border: 1px solid var(--line); border-radius: var(--radius);
   padding: 22px;
