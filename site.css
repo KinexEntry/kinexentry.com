@@ -128,7 +128,8 @@ footer .fine { margin-top: 24px; font-size: 12.5px; }
 @media (max-width: 640px) {
   .hero { padding-top: 40px; }
   /* The header on a phone: the logo on its own line, the four pages as a row of
-     pills, and the two copper doors side by side under them. */
+     pills, Contestant Login across the row under them, then Create An Account
+     and Staff Login side by side. */
   .top { flex-wrap: wrap; row-gap: 14px; padding-top: 14px; padding-bottom: 14px; }
   nav { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   nav a:not(.navbtn) {
@@ -136,14 +137,19 @@ footer .fine { margin-top: 24px; font-size: 12.5px; }
     background: var(--ink-2); font-size: 13px; color: var(--muted);
   }
   nav a:not(.navbtn)[aria-current] { border-color: var(--copper); color: var(--cream); background: var(--copper-soft); }
-  /* Create An Account and Sign In: one fixed height, so the two doors match exactly. */
-  .top nav a.navbtn, .top nav .navmenu summary.navbtn {
+  /* Create An Account and Staff Login: one fixed height, so the two doors match exactly. */
+  .top nav a.navbtn {
     display: flex; align-items: center; justify-content: center; box-sizing: border-box;
     height: 46px; padding: 0 10px; margin: 0; font-size: 14px; line-height: 1; border-radius: 8px; width: 100%;
+    white-space: nowrap;
   }
   nav a.navbtn { grid-column: 1 / 3; }
   nav a.navbtn.contestant { grid-column: 1 / -1; }
-  nav .navmenu { grid-column: 3 / 5; display: block; }
+  nav .navdoors {
+    grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  nav .navdoors a.navbtn { grid-column: auto; width: 100%; }
+  nav .navdoors a.navbtn.contestant { grid-column: 1 / -1; }
 }
 
 /* ── photographs ─────────────────────────────────────────────────────── */
@@ -173,33 +179,18 @@ footer .fine { margin-top: 24px; font-size: 12.5px; }
   .hero.photo, .band { padding: 48px 20px 40px; border-radius: 0; margin-left: -22px; margin-right: -22px; }
 }
 
-/* The two sign-in doors: copper boxes at the end of the nav. */
+/* Contestant Login, Create An Account, and Staff Login: copper boxes at the end of the nav. */
 nav a.navbtn {
   display: inline-block; padding: 7px 14px; border-radius: 8px;
-  background: var(--copper); color: #fff; font-weight: 700; line-height: 1;
+  background: var(--copper); color: #fff; font-weight: 700; line-height: 1; white-space: nowrap;
 }
 nav a.navbtn:hover { color: #fff; filter: brightness(1.08); text-decoration: none; }
-/* Sign In opens a small menu with the two doors. */
-/* The menu hangs from the whole nav, not from the button: wherever the button
-   lands when the row wraps, the menu stays inside the page. */
-nav { position: relative; }
-nav .navmenu summary { list-style: none; cursor: pointer; font-size: 14px; }
-nav .navmenu summary::-webkit-details-marker { display: none; }
-nav .navmenu summary.navbtn { display: inline-block; padding: 7px 14px; border-radius: 8px; background: var(--copper); color: #fff; font-weight: 700; line-height: 1; }
-nav .navmenu[open] summary.navbtn, nav .navmenu summary.navbtn:hover { filter: brightness(1.08); }
-nav .navmenu .menu {
-  position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; width: 300px; max-width: 100%;
-  background: #1a1816; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 6px;
-  box-shadow: 0 20px 50px rgba(0,0,0,.5);
+/* The three doors stay one group, so a narrow window wraps all three together instead of leaving Staff Login alone. */
+.navdoors { display: inline-flex; align-items: center; gap: 22px; }
+@media (min-width: 641px) and (max-width: 980px) {
+  nav { column-gap: 12px; }
+  .navdoors { gap: 10px; }
 }
-nav .navmenu .menu a { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 8px; color: var(--cream); }
-nav .navmenu .menu a:hover { background: rgba(255,255,255,.06); text-decoration: none; }
-nav .navmenu .menu a strong { font-size: 14px; }
-nav .navmenu .menu a span { font-size: 12.5px; font-weight: 500; color: var(--muted); }
-/* On a phone it is as wide as the two buttons above it. */
-@media (max-width: 640px) { nav .navmenu .menu { left: 0; right: 0; width: auto; } }
-/* A narrow window that is not yet a phone: pull the links closer so Sign In stays on the row. */
-@media (min-width: 641px) and (max-width: 760px) { nav { column-gap: 12px; } }
 nav { align-items: center; row-gap: 10px; }
 
 /* ── Download Contestant App ─────────────────────────────────────────── */
@@ -238,10 +229,6 @@ nav { align-items: center; row-gap: 10px; }
   text-decoration: underline; cursor: pointer;
 }
 .band .callus .text-link:hover { filter: brightness(1.08); }
-/* On a phone the Sign In door fills its half of the row, like Create An Account. */
-@media (max-width: 640px) {
-  nav .navmenu summary.navbtn { display: block; width: 100%; text-align: center; padding: 12px 10px; font-size: 14px; }
-}
 
 /* ── Enter an event here: the chat in the corner ────────────────────── */
 .kchat { position: fixed; right: 18px; bottom: 18px; z-index: 50; font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif; }
